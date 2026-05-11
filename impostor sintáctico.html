@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repartidor de Roles: El Impostor Sintáctico</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .contenedor-juego {
+            max-width: 650px;
+            width: 100%;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid #3b82f6;
+            text-align: center;
+        }
+        h1 {
+            color: #38bdf8;
+            margin-top: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        p.subtitulo {
+            color: #94a3b8;
+            margin-bottom: 25px;
+        }
+        .seccion {
+            background: #1e1b4b;
+            border: 1px solid #4f46e5;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            width: 80%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background-color: #0f172a;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .lista-alumnos {
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #334155;
+        }
+        button {
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin: 5px;
+        }
+        .btn-azul { background: #3b82f6; }
+        .btn-azul:hover { background: #2563eb; }
+        .btn-verde { background: #10b981; }
+        .btn-verde:hover { background: #059669; }
+        .btn-rojo { background: #ef4444; }
+        .btn-rojo:hover { background: #dc2626; }
+
+        /* Estilo para la visualización del rol secreto */
+        .pantalla-secreta {
+            background: #0f172a;
+            border: 2px dashed #ef4444;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+        }
+        .texto-rol {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #facc15;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-juego">
+        <header>
+            <h1>Impostor Sintáctico</h1>
+            <p class="subtitulo">Juego de roles presencial para el aula</p>
+        </header>
+
+        <div id="paso-configuracion">
+            <div class="seccion">
+                <h3>1. Añade a los alumnos (Mínimo 3)</h3>
+                <input type="text" id="nombre-alumno" placeholder="Escribe el nombre del alumno...">
+                <br>
+                <button class="btn-azul" onclick="agregarAlumno()">+ Añadir</button>
+                
+                <div class="lista-alumnos" id="lista-alumnos">Aún no hay alumnos inscritos.</div>
+            </div>
+            <button class="btn-verde" style="width: 100%; font-size: 1.2rem;" onclick="repartirRoles()">¡Comenzar partida y repartir roles!</button>
+        </div>
+
+        <div id="paso-reparto" style="display: none;">
+            <div class="seccion">
+                <h3 id="titulo-turno">Turno de: [Nombre]</h3>
+                <p>Acércate al dispositivo sin que nadie más vea la pantalla.</p>
+                <button class="btn-azul" id="btn-ver-rol" onclick="mostrarRol()">👁️ Ver mi rol secreto</button>
+
+                <div id="caja-rol-secreto" class="pantalla-secreta">
+                    <p>Tu rol asignado es:</p>
+                    <div id="tu-rol" class="texto-rol">---</div>
+                    <p id="descripcion-rol" style="color: #94a3b8; font-size: 0.95rem;"></p>
+                    <button class="btn-rojo" onclick="ocultarYPasar()">Hecho, pasar al siguiente</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="paso-debate" style="display: none;">
+            <div class="seccion" style="border-color: #ef4444;">
+                <h2 style="color: #ef4444;">¡COMIENZA EL DEBATE!</h2>
+                <p>Todos los alumnos ya saben su rol en secreto.</p>
+                <p><strong>REGLAS:</strong> Cada alumno debe decir una palabra o frase breve relacionada con su complemento del verbo. ¡El impostor debe fingir que sabe cuál es el complemento!</p>
+                <p>Al terminar la ronda, el grupo debe votar para expulsar al que creen que es el impostor.</p>
+                <button class="btn-azul" onclick="reiniciarJuego()">Volver a jugar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Banco de complementos del verbo para el juego
+        const complementos = [
+            { nombre: "Complemento Directo", descripcion: "Se puede sustituir por 'lo, la, los, las' o pasar a pasiva." },
+            { nombre: "Complemento Indirecto", descripcion: "Indica el destinatario de la acción. Se sustituye por 'le, les'." },
+            { nombre: "C. Circunstancial de Tiempo", descripcion: "Responde a la pregunta: ¿Cuándo? (ej. ayer, el lunes)." },
+            { nombre: "C. Circunstancial de Modo", descripcion: "Responde a la pregunta: ¿Cómo? (ej. rápidamente, con cuidado)." },
+            { nombre: "C. Circunstancial de Lugar", descripcion: "Responde a la pregunta: ¿Dónde? (ej. en el parque, allí)." }
+        ];
+
+        let alumnos = [];
+        let asignaciones = [];
+        let indiceTurno = 0;
+
+        function agregarAlumno() {
+            const input = document.getElementById("nombre-alumno");
+            const nombre = input.value.trim();
+            
+            if (nombre === "") return;
+            
+            alumnos.push(nombre);
+            input.value = "";
+            actualizarListaAlumnos();
+        }
+
+        function actualizarListaAlumnos() {
+            const lista = document.getElementById("lista-alumnos");
+            if (alumnos.length === 0) {
+                lista.innerText = "Aún no hay alumnos inscritos.";
+                return;
+            }
+            lista.innerHTML = "<strong>Participantes:</strong><br>" + alumnos.map((a, i) => `${i + 1}. ${a}`).join("<br>");
+        }
+
+        function repartirRoles() {
+            if (alumnos.length < 3) {
+                alert("Para jugar se necesitan al menos 3 alumnos.");
+                return;
+            }
+
+            // Seleccionar un complemento del verbo al azar para esta partida
+            const complementoElegido = complementos[Math.floor(Math.random() * complementos.length)];
+
+            // Seleccionar al impostor al azar de entre los alumnos
+            const indiceImpostor = Math.floor(Math.random() * alumnos.length);
+
+            // Crear el array de asignaciones de roles
+            asignaciones = alumnos.map((alumno, index) => {
+                if (index === indiceImpostor) {
+                    return {
+                        nombre: alumno,
+                        rol: "EL IMPOSTOR",
+                        desc: "¡Mientes! No sabes cuál es el complemento del verbo. Debes escuchar a los demás y camuflarte para no ser descubierto."
+                    };
+                } else {
+                    return {
+                        nombre: alumno,
+                        rol: complementoElegido.nombre,
+                        desc: `Tripulante legítimo. Tu información clave: ${complementoElegido.descripcion}`
+                    };
+                }
+            });
+
+            // Pasar a la fase de reparto
+            document.getElementById("paso-configuracion").style.display = "none";
+            document.getElementById("paso-reparto").style.display = "block";
+            indiceTurno = 0;
+            actualizarTurno();
+        }
+
+        function actualizarTurno() {
+            if (indiceTurno < asignaciones.length) {
+                document.getElementById("titulo-turno").innerText = `Turno de: ${asignaciones[indiceTurno].nombre}`;
+                document.getElementById("caja-rol-secreto").style.display = "none";
+                document.getElementById("btn-ver-rol").style.display = "inline-block";
+            } else {
+                // Si ya todos vieron su rol, pasamos al debate
+                document.getElementById("paso-reparto").style.display = "none";
+                document.getElementById("paso-debate").style.display = "block";
+            }
+        }
+
+        function mostrarRol() {
+            const jugador = asignaciones[indiceTurno];
+            document.getElementById("tu-rol").innerText = jugador.rol;
+            document.getElementById("descripcion-rol").innerText = jugador.desc;
+            
+            // Si es impostor, pintar en rojo; si no, en amarillo
+            if (jugador.rol === "EL IMPOSTOR") {
+                document.getElementById("tu-rol").style.color = "#ef4444";
+            } else {
+                document.getElementById("tu-rol").style.color = "#facc15";
+            }
+
+            document.getElementById("caja-rol-secreto").style.display = "block";
+            document.getElementById("btn-ver-rol").style.display = "none";
+        }
+
+        function ocultarYPasar() {
+            indiceTurno++;
+            actualizarTurno();
+        }
+
+        function reiniciarJuego() {
+            // Mantener la lista de alumnos pero reiniciar la pantalla
+            document.getElementById("paso-debate").style.display = "none";
+            document.getElementById("paso-configuracion").style.display = "block";
+            actualizarListaAlumnos();
+        }
+    </script>
+</body>
+</html>
